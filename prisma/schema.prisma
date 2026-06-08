@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      String   @default("SERVANT") // "ADMIN" or "SERVANT"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Category {
+  id    Int     @id @default(autoincrement())
+  name  String
+  label String
+  icon  String?
+
+  @@map("categories")
+}
+
+model MenuItem {
+  id       Int        @id @default(autoincrement())
+  name     String
+  code     String     @unique
+  image    String?
+  category String
+  price    Decimal    @db.Decimal(10, 2)
+  sizes    ItemSize[]
+  orderItems OrderItem[]
+
+  @@map("menu_items")
+}
+
+model ItemSize {
+  id         Int      @id @default(autoincrement())
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItemId Int      @map("menu_item_id")
+  name       String
+  size       String
+  price      Decimal  @db.Decimal(10, 2)
+
+  @@map("item_sizes")
+}
+
+model Order {
+  id            String      @id
+  orderType     String      @map("order_type")
+  floor         String?
+  tableNo       String?     @map("table_no")
+  customerType  String?     @map("customer_type")
+  customerName  String?     @map("customer_name")
+  discount      Decimal     @default(0) @db.Decimal(10, 2)
+  discountType  String      @default("%") @map("discount_type")
+  status        String      @default("pending")
+  paymentMethod String?     @map("payment_method")
+  totalAmount   Decimal     @db.Decimal(10, 2) @map("total_amount")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  items         OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           Int      @id @default(autoincrement())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId      String   @map("order_id")
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId   Int      @map("menu_item_id")
+  quantity     Int
+  selectedSize String?  @map("selected_size")
+  price        Decimal  @db.Decimal(10, 2)
+
+  @@map("order_items")
+}
